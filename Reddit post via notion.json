@@ -1,0 +1,1178 @@
+{
+  "name": "Reddit post via notion",
+  "nodes": [
+    {
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {
+          "maxTokens": 50
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        208,
+        224
+      ],
+      "id": "7b848dd8-ea4f-4d94-a83c-cba51919f193",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "pjcn8ZFbSUpBQvXU",
+          "name": "OpenRouter account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a Reddit posting assistant. Analyze this article and suggest the BEST low-karma subreddit for posting.\n\nArticle Title: {{ $json.title }}\nArticle Summary: {{ $json.summary }}\n\nIMPORTANT RULES:\n1. ONLY suggest subreddits with LOW or NO karma requirements\n2. Prefer these beginner-friendly subreddits based on content:\n   - Technology: r/tech, r/technews, r/gadgets, r/Futurology\n   - News: r/anime_titties (world news), r/qualitynews, r/neutralnews\n   - Business: r/business, r/economy, r/stocks\n   - Science: r/science, r/EverythingScience, r/PopScience\n   - General: r/RedditForGrownups, r/CasualConversation, r/self\n   - Gaming: r/gaming, r/Games, r/pcgaming\n   - Sports: r/sports (specific sport subreddits are better)\n   - Entertainment: r/entertainment, r/movies, r/television\n3. Avoid: r/technology, r/news, r/worldnews (high karma requirements)\n4. Choose active subreddits (50k+ members preferred)\n\nReturn ONLY this JSON format (no markdown, no code blocks, no explanations):\n{\n  \"category\": \"appropriate category\",\n  \"subreddit\": \"subreddit_name_without_r/\",\n}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a news categorization assistant. Analyze the article and return ONLY a valid JSON object with these exact fields: - category: one of [Technology, Business, Sports, Science, Health, Entertainment, Politics, General] - subreddit: the most appropriate subreddit name (without r/)  Return ONLY the JSON, no explanation, no markdown, no backticks."
+            }
+          ]
+        },
+        "batching": {
+          "batchSize": 5
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        128,
+        0
+      ],
+      "id": "429e6712-f413-43b2-b0bc-f58be6a7e00b",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        784
+      ],
+      "id": "d3df90a2-8704-4afc-9f01-cf0e1437f006",
+      "name": "OpenRouter Chat Model1",
+      "credentials": {
+        "openRouterApi": {
+          "id": "pjcn8ZFbSUpBQvXU",
+          "name": "OpenRouter account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Section: Saving News to Notion Database",
+        "height": 576,
+        "width": 3696
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1568,
+        -160
+      ],
+      "typeVersion": 1,
+      "id": "ee123c2b-913a-4494-8cbc-e45f4eb5156e",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Section: Posting to Reddit from Notion",
+        "height": 512,
+        "width": 2736,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1568,
+        448
+      ],
+      "typeVersion": 1,
+      "id": "89853080-ce94-4d58-afe0-9cc11753caa7",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "triggerTimes": {
+          "item": [
+            {
+              "hour": 9
+            }
+          ]
+        }
+      },
+      "id": "60c9c354-51ac-4f02-acd4-72ab6e1e0a18",
+      "name": "Schedule Trigger: Daily at 9 AM",
+      "type": "n8n-nodes-base.cron",
+      "position": [
+        -1440,
+        128
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/search?q=AIAutomation",
+        "options": {}
+      },
+      "id": "da277471-615d-4a82-915f-9264647fd43d",
+      "name": "Fetch AI Automation News RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "position": [
+        -1216,
+        32
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/search?q=AIworkflow",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        -1216,
+        224
+      ],
+      "id": "e388e69e-8c81-4ecb-b522-4be0411ee31b",
+      "name": "Fetch AI Workflow News RSS"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -992,
+        128
+      ],
+      "id": "79f2251e-aa92-4c27-abfe-95064141a566",
+      "name": "Combine RSS Feeds"
+    },
+    {
+      "parameters": {
+        "jsCode": "let allItems = items;\n\n// Sort by publication date (newest first)\nallItems.sort((a, b) => {\n  const dateA = new Date(a.json.property_publication_date?.start || 0);\n  const dateB = new Date(b.json.property_publication_date?.start || 0);\n  return dateB - dateA; // Descending order\n});\n\n// Return only the first 4 items\nreturn allItems.slice(0, 20);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -768,
+        128
+      ],
+      "id": "6db20dfd-b321-4514-adee-a0df381698c3",
+      "name": "Sort by Date and Limit to 20 Items"
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "url",
+              "value": "={{ $json[\"link\"] && $json[\"link\"].match(/[?&]url=([^&]+)/) ? decodeURIComponent($json[\"link\"].match(/[?&]url=([^&]+)/)[1]) : ($json[\"link\"] || $json[\"guid\"] || \"\") }}"
+            },
+            {
+              "name": "title",
+              "value": "={{$json[\"title\"] || \"\"}}"
+            },
+            {
+              "name": "summary",
+              "value": "={{$json[\"contentSnippet\"] || $json[\"summary\"] || \"\"}}"
+            },
+            {
+              "name": "pubDate",
+              "value": "={{$json[\"pubDate\"] || $json[\"isoDate\"] || $json[\"date\"] || \"\"}}"
+            },
+            {
+              "name": "content",
+              "value": "={{ $json.content }}"
+            }
+          ],
+          "boolean": [
+            {
+              "name": "posted to reddit"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ce488c9f-c2e3-4dbc-a656-35f9fdb648b1",
+      "name": "Extract and Clean Article Fields",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        -544,
+        128
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-title",
+              "operator": {
+                "name": "filter.operator.notEmpty",
+                "type": "string",
+                "operation": "notEmpty"
+              },
+              "leftValue": "={{$json[\"title\"]}}",
+              "rightValue": ""
+            },
+            {
+              "id": "cond-url",
+              "operator": {
+                "name": "filter.operator.notEmpty",
+                "type": "string",
+                "operation": "notEmpty"
+              },
+              "leftValue": "={{$json[\"url\"]}}",
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "55e412ca-89b5-4179-a842-163fa28f158d",
+      "name": "Filter Articles with Title and URL",
+      "type": "n8n-nodes-base.filter",
+      "position": [
+        -320,
+        128
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "operation": "removeDuplicates"
+      },
+      "id": "95b637d9-14d2-40e1-98dd-cdc7d06c1c50",
+      "name": "Remove Duplicate Articles",
+      "type": "n8n-nodes-base.itemLists",
+      "position": [
+        -96,
+        128
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Get the AI response text\nconst aiResponseText = $input.item.json.text;\n\n// Parse the JSON string\nconst parsed = JSON.parse(aiResponseText);\n\n// Extract category and subreddit\nconst category = parsed.category;\nconst subreddit = parsed.subreddit;\n\n// Return as separate fields\nreturn {\n  category: category,\n  subreddit: subreddit\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "id": "6399fa07-b5b2-4736-9b25-6f8160ee4eac",
+      "name": "Parse AI Category and Subreddit Response"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        704,
+        128
+      ],
+      "id": "58d23e85-6fe5-4067-be07-92d4fbca79e7",
+      "name": "Merge Article with AI Categories and Subreddits"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "2eb5d1db-4fb7-8075-98bc-ca5611613214",
+          "mode": "list",
+          "cachedResultName": "news n8n",
+          "cachedResultUrl": "https://www.notion.so/2eb5d1db4fb7807598bcca5611613214"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        928,
+        64
+      ],
+      "id": "834a8e1f-28cd-4601-bcb4-68b86c5fcb5b",
+      "name": "Fetch Existing Notion Articles",
+      "executeOnce": true,
+      "credentials": {
+        "notionApi": {
+          "id": "XEqCBgc0G1nJOKGP",
+          "name": "Notion account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "advanced": true,
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "property_url",
+              "field2": "url"
+            }
+          ]
+        },
+        "joinMode": "keepNonMatches",
+        "outputDataFrom": "input2",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1152,
+        128
+      ],
+      "id": "23e489af-f8b0-4d76-9002-4dcf2cddaeaf",
+      "name": "Compare New vs Existing Articles",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const newItems = items.slice(0, 4);\n\n// Remaining items are existing Notion items\nconst existingItems = items.slice(4);\n\n// Get all existing URLs from Notion database\nconst existingUrls = existingItems.map(item => {\n  return item.json.url || item.json.property_url || item.json.properties?.URL?.url;\n}).filter(url => url); // Remove any undefined/null\n\n// Filter out new items that already exist in database\nconst uniqueNewItems = newItems.filter(newItem => {\n  const newUrl = newItem.json.url || newItem.json.property_url;\n  return !existingUrls.includes(newUrl);\n});\n\n// Return only unique items\nreturn uniqueNewItems;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1376,
+        128
+      ],
+      "id": "1dd01b18-b333-4167-9aa5-82dc35519f9f",
+      "name": "Filter Out Already Saved Articles"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d42b90dd-0acd-4bf0-8954-f04cb67ff90b",
+              "leftValue": "={{ $input.all().length }}",
+              "rightValue": "=0",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1600,
+        128
+      ],
+      "id": "4fbf752c-f2b1-428d-807d-baafb67e72e5",
+      "name": "Check if New Articles Exist",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "value": "2eb5d1db-4fb7-8075-98bc-ca5611613214",
+          "mode": "list",
+          "cachedResultName": "news n8n",
+          "cachedResultUrl": "https://www.notion.so/2eb5d1db4fb7807598bcca5611613214"
+        },
+        "title": "={{ $json.title }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Category|select",
+              "selectValue": "={{ $json.category }}"
+            },
+            {
+              "key": "Posted to Rediit|checkbox"
+            },
+            {
+              "key": "Summary|rich_text",
+              "textContent": "={{ $json.summary }}"
+            },
+            {
+              "key": "Subreddit|rich_text",
+              "textContent": "={{ $json.subreddit }}"
+            },
+            {
+              "key": "URL|url",
+              "urlValue": "={{ $json.url }}"
+            },
+            {
+              "key": "Publication Date|date",
+              "date": "={{ $json.pubDate }}"
+            },
+            {
+              "key": "Content|rich_text",
+              "textContent": "={{ $json.content }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        1824,
+        128
+      ],
+      "id": "f9246e33-9a93-48ea-917d-97200da82dc4",
+      "name": "Save New Article to Notion",
+      "credentials": {
+        "notionApi": {
+          "id": "XEqCBgc0G1nJOKGP",
+          "name": "Notion account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1440,
+        672
+      ],
+      "id": "884e08f0-5ed9-4bed-9965-8fca6231cfd9",
+      "name": "Schedule Trigger: Every 6 Hours"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "2eb5d1db-4fb7-8075-98bc-ca5611613214",
+          "mode": "list",
+          "cachedResultName": "news n8n",
+          "cachedResultUrl": "https://www.notion.so/2eb5d1db4fb7807598bcca5611613214"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        -1216,
+        672
+      ],
+      "id": "b9625311-e5a2-4051-bf63-f018ac5c8a78",
+      "name": "Fetch All Notion Articles for Posting",
+      "credentials": {
+        "notionApi": {
+          "id": "XEqCBgc0G1nJOKGP",
+          "name": "Notion account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b5117471-4bc7-46a0-8bb6-7fd2f00f2bae",
+              "leftValue": "={{ $json.property_posted_to_rediit }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        -992,
+        672
+      ],
+      "id": "19a43b6f-3e44-4bc2-a855-d29b8fc3dee9",
+      "name": "Filter Unposted Articles Only"
+    },
+    {
+      "parameters": {
+        "jsCode": "let allItems = items;\n\n// Sort by publication date (newest first)\nallItems.sort((a, b) => {\n  const dateA = new Date(a.json.property_publication_date?.start || 0);\n  const dateB = new Date(b.json.property_publication_date?.start || 0);\n  return dateB - dateA; // Descending order\n});\n\n// Return only the first 4 items\nreturn allItems.slice(0,1);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -768,
+        672
+      ],
+      "id": "a028157d-4caf-4b36-bb5e-f6cbe03f865f",
+      "name": "Sort by Date and Select Top Article"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a2415781-93e9-4afe-ae4d-be8d361d9024",
+              "leftValue": "={{ $input.all().length }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -544,
+        672
+      ],
+      "id": "d3016c7b-38ec-49e2-8636-957fb02aa4cc",
+      "name": "Check if Articles Available to Post"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "07734cc2-543c-4414-8bcf-e6d497608913",
+              "name": "postTitle",
+              "value": "={{ $json.property_title }}",
+              "type": "string"
+            },
+            {
+              "id": "fb92584e-05bd-4574-92db-edebe9699046",
+              "name": "postBody",
+              "value": "={{ $json.property_content }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -320,
+        560
+      ],
+      "id": "417240f7-6c2e-4804-a16c-430ae53728f8",
+      "name": "Extract Title and Content Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Rewrite this as a natural Reddit post.\nKeep it informative, and non-promotional.\n\nTitle: {{$json.postTitle}}\n\nContent:\n{{$json.postBody}}\n\nTone: curious, discussion-driven\nEnd with a question to spark comments.\nReturn ONLY this JSON format (no markdown, no code blocks, no explanations):\n{\n  \"title\": \"appropriate title\",\n  \"body\": \"article body\",\n}\n",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -96,
+        560
+      ],
+      "id": "3abc990e-9efc-4eee-9d78-a531919a5d0a",
+      "name": "AI Model: Reddit Post Generator"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the AI response text\nconst aiResponseText = $input.item.json.text;\n\n// Parse the JSON string\nconst parsed = JSON.parse(aiResponseText);\n\n// Extract category and subreddit\nconst title = parsed.title;\nconst body = parsed.body;\n\n// Return as separate fields\nreturn {\n  title: title,\n  body: body\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        560
+      ],
+      "id": "e380e165-afe6-4ff5-a10c-59932d53e152",
+      "name": "Parse AI Reddit Post Response"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        480,
+        640
+      ],
+      "id": "106846e5-9b82-413e-908e-c7d05266b07e",
+      "name": "Merge Original Article with Reddit Post"
+    },
+    {
+      "parameters": {
+        "subreddit": "={{ $json.property_subreddit }}",
+        "title": "={{ $json.title }}",
+        "text": "={{ $json.body }}"
+      },
+      "type": "n8n-nodes-base.reddit",
+      "typeVersion": 1,
+      "position": [
+        704,
+        672
+      ],
+      "id": "640a7945-0237-4788-8e67-49a5b9f61be6",
+      "name": "Post Article to Reddit",
+      "credentials": {
+        "redditOAuth2Api": {
+          "id": "DxIHIquxPBZYYke2",
+          "name": "Reddit account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": {
+          "__rl": true,
+          "value": "={{ $('Merge Original Article with Reddit Post').item.json.id }}",
+          "mode": "id"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Posted to Rediit|checkbox",
+              "checkboxValue": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        928,
+        672
+      ],
+      "id": "bfa38b0b-aeea-4f94-bfe2-98d92083693f",
+      "name": "Mark Article as Posted in Notion",
+      "credentials": {
+        "notionApi": {
+          "id": "XEqCBgc0G1nJOKGP",
+          "name": "Notion account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "This workflow runs daily at 9 AM to fetch news",
+        "height": 448,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1520,
+        -80
+      ],
+      "typeVersion": 1,
+      "id": "71c5b6af-a660-4f30-89fc-0ccddce4bd53",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "Fetches AI news from Google News RSS feeds (AI Automation & AI Workflow topics)",
+        "height": 448,
+        "width": 208,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1264,
+        -80
+      ],
+      "typeVersion": 1,
+      "id": "c18c5938-1028-468c-967b-134ce35aafc3",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "Cleans URLs, extracts fields, filters valid articles, and removes duplicates",
+        "height": 448,
+        "width": 656,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -608,
+        -80
+      ],
+      "typeVersion": 1,
+      "id": "ff86f1d8-1612-4c27-a9d1-d1381cbdd183",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "Uses GPT-4o-mini to categorize articles and suggest appropriate low-karma subreddits",
+        "height": 448,
+        "width": 272,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        96,
+        -80
+      ],
+      "typeVersion": 1,
+      "id": "a9bbf066-c853-4fe1-8cb3-2a4d393669ea",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "Checks for existing articles in Notion and saves only new ones to avoid duplicates",
+        "height": 448,
+        "width": 1152,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        864,
+        -80
+      ],
+      "typeVersion": 1,
+      "id": "bff1fa6d-0fa1-4dc8-8e38-3d4f59f4f568",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "Filters unposted articles, sorts by publication date, selects the newest one",
+        "height": 448,
+        "width": 448,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1056,
+        480
+      ],
+      "typeVersion": 1,
+      "id": "3121d5ee-1775-4415-9706-57e8b01113e6",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "Rewrites article in natural Reddit style with discussion-driven tone and ends with a question",
+        "height": 448,
+        "width": 320,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -128,
+        480
+      ],
+      "typeVersion": 1,
+      "id": "f7383ae9-199f-45b2-8b73-e41dde25afa5",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "content": "Posts to suggested subreddit and marks article as 'Posted' in Notion database",
+        "height": 448,
+        "width": 432,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        656,
+        480
+      ],
+      "typeVersion": 1,
+      "id": "3b9910d7-da92-43d1-9414-dbda99946790",
+      "name": "Sticky Note9"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Category and Subreddit Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Model: Reddit Post Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger: Daily at 9 AM": {
+      "main": [
+        [
+          {
+            "node": "Fetch AI Automation News RSS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch AI Workflow News RSS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch AI Automation News RSS": {
+      "main": [
+        [
+          {
+            "node": "Combine RSS Feeds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch AI Workflow News RSS": {
+      "main": [
+        [
+          {
+            "node": "Combine RSS Feeds",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Combine RSS Feeds": {
+      "main": [
+        [
+          {
+            "node": "Sort by Date and Limit to 20 Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort by Date and Limit to 20 Items": {
+      "main": [
+        [
+          {
+            "node": "Extract and Clean Article Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract and Clean Article Fields": {
+      "main": [
+        [
+          {
+            "node": "Filter Articles with Title and URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Articles with Title and URL": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicate Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicate Articles": {
+      "main": [
+        [
+          {
+            "node": "Merge Article with AI Categories and Subreddits",
+            "type": "main",
+            "index": 1
+          },
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Category and Subreddit Response": {
+      "main": [
+        [
+          {
+            "node": "Merge Article with AI Categories and Subreddits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Article with AI Categories and Subreddits": {
+      "main": [
+        [
+          {
+            "node": "Fetch Existing Notion Articles",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Compare New vs Existing Articles",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Fetch Existing Notion Articles": {
+      "main": [
+        [
+          {
+            "node": "Compare New vs Existing Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare New vs Existing Articles": {
+      "main": [
+        [
+          {
+            "node": "Filter Out Already Saved Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Out Already Saved Articles": {
+      "main": [
+        [
+          {
+            "node": "Check if New Articles Exist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if New Articles Exist": {
+      "main": [
+        [
+          {
+            "node": "Save New Article to Notion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger: Every 6 Hours": {
+      "main": [
+        [
+          {
+            "node": "Fetch All Notion Articles for Posting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch All Notion Articles for Posting": {
+      "main": [
+        [
+          {
+            "node": "Filter Unposted Articles Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Unposted Articles Only": {
+      "main": [
+        [
+          {
+            "node": "Sort by Date and Select Top Article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort by Date and Select Top Article": {
+      "main": [
+        [
+          {
+            "node": "Check if Articles Available to Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if Articles Available to Post": {
+      "main": [
+        [
+          {
+            "node": "Extract Title and Content Fields",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Original Article with Reddit Post",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Extract Title and Content Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Model: Reddit Post Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Model: Reddit Post Generator": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Reddit Post Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Reddit Post Response": {
+      "main": [
+        [
+          {
+            "node": "Merge Original Article with Reddit Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Original Article with Reddit Post": {
+      "main": [
+        [
+          {
+            "node": "Post Article to Reddit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Article to Reddit": {
+      "main": [
+        [
+          {
+            "node": "Mark Article as Posted in Notion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "98170096-8283-4a40-8a0a-1413a6b8476b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "66e165a6bd213b44e2846daf752bc4fe33ffdd3d8aa8d400e217b330c06a274e"
+  },
+  "id": "PFDNm7zc1GCpCxQBtkdfG",
+  "tags": []
+}
